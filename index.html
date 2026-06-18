@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Weather App</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background 1s ease-in-out;
+        overflow: hidden;
+        background: linear-gradient(135deg, #6fb1fc, #4364f7);
+    }
+
+    .container {
+        background: rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(12px);
+        padding: 25px;
+        border-radius: 20px;
+        width: 420px;
+        color: white;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+        transition: 0.5s ease;
+        text-align: center;
+        z-index: 5;
+    }
+
+    input {
+        width: 90%;
+        padding: 12px;
+        border-radius: 10px;
+        border: none;
+        outline: none;
+    }
+
+    button {
+        margin-top: 10px;
+        width: 95%;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        background: white;
+        color: #333;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .forecast {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .day-box {
+        background: rgba(255,255,255,0.2);
+        padding: 15px;
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+    }
+
+    @keyframes cloudMove {
+        from { transform: translateX(-200px); opacity: 0.5; }
+        to { transform: translateX(120vw); opacity: 1; }
+    }
+
+    .cloud {
+        position: absolute;
+        top: 10%;
+        left: -200px;
+        width: 200px;
+        opacity: 0.8;
+        animation: cloudMove 40s linear infinite;
+        z-index: 0;
+    }
+
+    .rain-drop {
+        position: absolute;
+        width: 2px;
+        height: 15px;
+        background: white;
+        opacity: 0.5;
+        animation: rain 0.5s linear infinite;
+    }
+
+    @keyframes rain {
+        from { transform: translateY(0); }
+        to { transform: translateY(100vh); }
+    }
+
+    .snow {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background: white;
+        border-radius: 50%;
+        opacity: 0.8;
+        animation: snow 3s linear infinite;
+    }
+
+    @keyframes snow {
+        from { transform: translateY(0); }
+        to { transform: translateY(100vh); }
+    }
+</style>
+</head>
+<body id="bg">
+
+<img src="https://i.ibb.co/yRdrNtY/cloud.png" class="cloud" style="animation-duration: 35s;">
+<img src="https://i.ibb.co/yRdrNtY/cloud.png" class="cloud" style="top:25%; animation-duration: 50s;">
+
+<div class="container" id="card">
+    <h2>🌤 Advanced Weather App</h2>
+
+    <input type="text" id="location" placeholder="Enter city name">
+    <button onclick="getWeather()">Search Weather</button>
+    <button onclick="getLocationWeather()">📍 Use My Location</button>
+
+    <div id="main"></div>
+
+    <h3>7 Day Forecast</h3>
+    <div class="forecast" id="forecast"></div>
+</div>
+
+<script>
+const apiKey = "001707b793304aaf85c184435252511";
+
+function getLocationWeather() {
+    navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        fetchWeather(`${lat},${lon}`);
+    });
+}
+
+function getWeather() {
+    const city = document.getElementById("location").value;
+    fetchWeather(city);
+}
+
+function fetchWeather(query) {
+    fetch(`http://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${query}&days=7&aqi=yes`)
+    .then(res => res.json())
+    .then(data => updateUI(data));
+}
+
+function updateUI(data) {
+    const c = data.current;
+    const forecast = data.forecast.forecastday;
+
+    document.getElementById("main").innerHTML = `
+        <h2>${data.location.name}, ${data.location.country}</h2>
+        <img src="https:${c.condition.icon}" width="100">
+        <p>${c.condition.text}</p>
+        <p>🌡 Temp: ${c.temp_c}°C</p>
+        <p>💨 Wind: ${c.wind_kph} kph</p>
+        <p>💧 Humidity: ${c.humidity}%</p>
+        <p>🌅 Sunrise: ${forecast[0].astro.sunrise}</p>
+        <p>🌇 Sunset: ${forecast[0].astro.sunset}</p>
+    `;
+
+    let fHTML = "";
+    forecast.forEach(day => {
+        fHTML += `
+            <div class='day-box'>
+                <p>${day.date}</p>
+                <img src="https:${day.day.condition.icon}" width="50">
+                <p>${day.day.avgtemp_c}°C</p>
+            </div>`;
+    });
+
+    document.getElementById("forecast").innerHTML = fHTML;
+
+    applyTheme(c.condition.text.toLowerCase());
+    generateWeatherEffects(c.condition.text.toLowerCase());
+}
+
+function applyTheme(condition) {
+    const bg = document.getElementById("bg");
+
+    if (condition.includes("sunny") || condition.includes("clear")) {
+        bg.style.background = "linear-gradient(135deg, #fddb92, #d1fdff)";
+    } else if (condition.includes("cloud")) {
+        bg.style.background = "linear-gradient(135deg, #bdc3c7, #2c3e50)";
+    } else if (condition.includes("rain")) {
+        bg.style.background = "linear-gradient(135deg, #4e54c8, #8f94fb)";
+    } else if (condition.includes("snow")) {
+        bg.style.background = "linear-gradient(135deg, #e0eafc, #cfdef3)";
+    } else {
+        bg.style.background = "linear-gradient(135deg, #6fb1fc, #4364f7)";
+    }
+}
+
+function generateWeatherEffects(condition) {
+    document.querySelectorAll('.rain-drop, .snow').forEach(e => e.remove());
+
+    if (condition.includes("rain")) {
+        for (let i = 0; i < 60; i++) {
+            let drop = document.createElement("div");
+            drop.className = "rain-drop";
+            drop.style.left = Math.random() * window.innerWidth + "px";
+            drop.style.animationDuration = (0.3 + Math.random()) + "s";
+            document.body.appendChild(drop);
+        }
+    }
+
+    if (condition.includes("snow")) {
+        for (let i = 0; i < 40; i++) {
+            let snow = document.createElement("div");
+            snow.className = "snow";
+            snow.style.left = Math.random() * window.innerWidth + "px";
+            snow.style.animationDuration = (2 + Math.random()*2) + "s";
+            document.body.appendChild(snow);
+        }
+    }
+}
+</script>
+
+</body>
+</html>
